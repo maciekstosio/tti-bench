@@ -1,0 +1,55 @@
++[StartupWork moduleName]
+-[StartupWork getTurboModule:]
+__ZNSt3__115allocate_sharedB9nqe220106IN8facebook5react24NativeStartupWorkSpecJSIENS_9allocatorIS3_EEJRKNS2_15ObjCTurboModule10InitParamsEELi0EEENS_10shared_ptrIT_EERKT0_DpOT1_
+-[StartupWork runStartup]
+_startup_sequence
+_c_fn_29
+___startup_sequence_block_invoke
+-[ObjcWorker objcStep10:]
+__ZNK6engine8Pipeline10cppStage18Ev
+___startup_sequence_block_invoke_2
+___startup_sequence_block_invoke_3
+-[ObjcWorker objcStep26:withFlag:]
+_c_fn_17
+___startup_sequence_block_invoke_4
+_$s11StartupWork05SwiftB0C11swiftStep18yyFZTo
+_$s11StartupWork05SwiftB0C11swiftStep18yyFZ
+_$s11StartupWork05SwiftB0C11swiftStep05yyFZTo
+_$s11StartupWork05SwiftB0C11swiftStep05yyFZ
+__ZNK6engine8Pipeline10cppStage11Ev
+_c_fn_19
+__ZNK6engine8Pipeline10cppStage22Ev
+-[ObjcWorker objcStep24]
+_$s11StartupWork05SwiftB0C11swiftStep23yyFZTo
+_$s11StartupWork05SwiftB0C11swiftStep23yyFZ
+-[StartupWork runWorkload:]
+_pgo_run_workload
+_classify_00
+_pgo_hot_marker
+_classify_01
+_classify_02
+_classify_03
+_classify_04
+_classify_05
+_classify_06
+_classify_07
+_classify_08
+_classify_09
+_classify_10
+_classify_11
+_pgo_cold_marker
+_$s11StartupWork13SwiftWorkloadC3run10iterationsSis5Int32V_tFZTo
+_$s11StartupWork13SwiftWorkloadC3run10iterationsSis5Int32V_tFZTf4nd_n
+_swift_classify_00
+_swift_classify_01
+_swift_classify_02
+_swift_classify_03
+_swift_classify_04
+_swift_classify_05
+_swift_classify_06
+_swift_classify_07
+_swift_classify_08
+_swift_classify_09
+_swift_classify_10
+_swift_classify_11
+-[StartupWork writeProfile]

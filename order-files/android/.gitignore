@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+
+# Recorded on the device and merged locally. config/order.txt is committed
+# instead, as the one readable artifact worth keeping in the history.
+config/profiles/
+config/merged.profdata

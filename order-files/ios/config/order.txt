@@ -1,0 +1,24 @@
+_main
+-[AppDelegate application:didFinishLaunchingWithOptions:]
+_startup_sequence
+_c_fn_29
+-[ObjcWorker objcStep10:]
+___startup_sequence_block_invoke
+__ZNK6engine8Pipeline10cppStage18Ev
+___startup_sequence_block_invoke_2
+___startup_sequence_block_invoke_3
+___startup_sequence_block_invoke_4
+-[ObjcWorker objcStep26:withFlag:]
+_$s13OrderFilesIOS9SwiftWorkC11swiftStep18yyFZTo
+_c_fn_17
+_$s13OrderFilesIOS9SwiftWorkC11swiftStep18yyFZ
+_$s13OrderFilesIOS9SwiftWorkC11swiftStep05yyFZTo
+_$s13OrderFilesIOS9SwiftWorkC11swiftStep05yyFZ
+__ZNK6engine8Pipeline10cppStage11Ev
+_c_fn_19
+__ZNK6engine8Pipeline10cppStage22Ev
+-[ObjcWorker objcStep24]
+_$s13OrderFilesIOS9SwiftWorkC11swiftStep23yyFZTo
+_$s13OrderFilesIOS9SwiftWorkC11swiftStep23yyFZ
+-[AppDelegate setRootViewController:]
+_order_file_dump_profile

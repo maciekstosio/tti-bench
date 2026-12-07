@@ -1,0 +1,126 @@
+# Resolve react_native_pods.rb with node to allow for hoisting
+require Pod::Executable.execute_command('node', ['-p',
+  'require.resolve(
+    "react-native/scripts/react_native_pods.rb",
+    {paths: [process.argv[1]]},
+  )', __dir__]).strip
+
+platform :ios, min_ios_version_supported
+prepare_react_native_project!
+
+linkage = ENV['USE_FRAMEWORKS']
+if linkage != nil
+  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
+  use_frameworks! :linkage => linkage.to_sym
+end
+
+# Everything this example adds to the iOS build is in this file.
+#
+# STARTUP_MODE names the build. build.sh passes it on the xcodebuild command
+# line, which reaches every target at once:
+#
+#   xcodebuild ... STARTUP_MODE=pgo_generate
+#
+#   baseline             nothing added (the default)
+#   orderfile_generate   instrumented, records the order functions are first called in
+#   orderfile_consume    linked with the order file made from that recording
+#   pgo_generate         instrumented, records how often each piece of code runs
+#   pgo_optimize         compiled against that recording
+#
+# Each target then picks its own flags for that mode out of the settings
+# written below. The compiler flags go to the pods whose code is profiled,
+# because that is where the code is compiled. The linker flags go to the app,
+# because pods are static libraries and the app's link is the only one there
+# is. A mode a target has no flags for expands to nothing.
+#
+# List here the pods you build from source and want covered. Anything that
+# arrives prebuilt, React Native's core included, is out of reach of both
+# techniques.
+PROFILED_PODS = ['StartupWork']
+
+def add_to_setting(settings, key, value)
+  current = settings[key] || '$(inherited)'
+  current = current.join(' ') if current.is_a?(Array)
+  settings[key] = "#{current} #{value}" unless current.include?(value)
+end
+
+def apply_startup_modes(installer)
+  profile = '$(PODS_ROOT)/../../config/ios/merged.profdata'
+  order_file = '$(SRCROOT)/../config/ios/order.txt'
+
+  installer.pods_project.targets.each do |target|
+    next unless PROFILED_PODS.include?(target.name)
+    target.build_configurations.each do |config|
+      settings = config.build_settings
+      settings['STARTUP_MODE'] = 'baseline'
+
+      # Order file, the recording build. -ftemporal-profile adds timestamps to
+      # ordinary instrumentation, and the timestamps are what an order file is
+      # made from. Swift has no such flag of its own: -Xfrontend carries
+      # -ir-profile-generate past swift-driver, which drops it otherwise, and
+      # -Xllvm switches the timestamps on inside the pass that flag makes run.
+      settings['STARTUP_CFLAGS_orderfile_generate'] = '-fprofile-generate -ftemporal-profile'
+      settings['STARTUP_SWIFT_FLAGS_orderfile_generate'] =
+        '-Xfrontend -ir-profile-generate -Xllvm -pgo-temporal-instrumentation'
+      settings['STARTUP_DEFINES_orderfile_generate'] = 'STARTUP_GENERATE=1'
+
+      # PGO, the recording build and the one that reads the recording back.
+      # The profile is one file with the counters of both compilers in it.
+      settings['STARTUP_CFLAGS_pgo_generate'] = '-fprofile-generate -mllvm -static-func-full-module-prefix=false'
+      settings['STARTUP_SWIFT_FLAGS_pgo_generate'] = '-Xfrontend -ir-profile-generate -Xllvm -static-func-full-module-prefix=false'
+      settings['STARTUP_DEFINES_pgo_generate'] = 'STARTUP_GENERATE=1'
+      settings['STARTUP_CFLAGS_pgo_optimize'] = "-fprofile-use=#{profile} -mllvm -static-func-full-module-prefix=false"
+      settings['STARTUP_SWIFT_FLAGS_pgo_optimize'] = "-Xfrontend -ir-profile-use=#{profile} -Xllvm -static-func-full-module-prefix=false"
+
+      # React Native gives every pod its own OTHER_CPLUSPLUSFLAGS, so C++ no
+      # longer follows OTHER_CFLAGS and has to be told separately.
+      add_to_setting(settings, 'OTHER_CFLAGS', '$(STARTUP_CFLAGS_$(STARTUP_MODE))')
+      add_to_setting(settings, 'OTHER_CPLUSPLUSFLAGS', '$(STARTUP_CFLAGS_$(STARTUP_MODE))')
+      add_to_setting(settings, 'OTHER_SWIFT_FLAGS', '$(STARTUP_SWIFT_FLAGS_$(STARTUP_MODE))')
+      add_to_setting(settings, 'GCC_PREPROCESSOR_DEFINITIONS', '$(STARTUP_DEFINES_$(STARTUP_MODE))')
+    end
+  end
+
+  installer.aggregate_targets.each do |aggregate|
+    aggregate.user_targets.each do |target|
+      target.build_configurations.each do |config|
+        settings = config.build_settings
+        # The app's project is a committed file, unlike the Pods one, so a
+        # setting dropped from this function has to be taken out of it too.
+        settings.delete_if { |key, _| key.start_with?('STARTUP_') }
+        settings['STARTUP_MODE'] = 'baseline'
+
+        # Linking through clang with the generate flag pulls in the profile
+        # runtime, which both recording builds need.
+        settings['STARTUP_LDFLAGS_orderfile_generate'] = '-fprofile-generate'
+        settings['STARTUP_LDFLAGS_pgo_generate'] = '-fprofile-generate'
+        # -order_file_statistics makes the linker name every entry of the
+        # order file it could not place.
+        settings['STARTUP_LDFLAGS_orderfile_consume'] =
+          "-Wl,-order_file,#{order_file} -Wl,-order_file_statistics"
+        add_to_setting(settings, 'OTHER_LDFLAGS', '$(STARTUP_LDFLAGS_$(STARTUP_MODE))')
+      end
+    end
+    aggregate.user_project.save
+  end
+end
+
+target 'StartupRN' do
+  config = use_native_modules!
+
+  use_react_native!(
+    :path => config[:reactNativePath],
+    # An absolute path to your application root.
+    :app_path => "#{Pod::Config.instance.installation_root}/.."
+  )
+
+  post_install do |installer|
+    react_native_post_install(
+      installer,
+      config[:reactNativePath],
+      :mac_catalyst_enabled => false,
+      # :ccache_enabled => true
+    )
+    apply_startup_modes(installer)
+  end
+end

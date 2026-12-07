@@ -1,0 +1,61 @@
+apply plugin: "com.android.library"
+apply plugin: "org.jetbrains.kotlin.android"
+// Generates the Kotlin side of the Turbo Module from src/NativeStartupWork.ts.
+apply plugin: "com.facebook.react"
+
+// Which build this is. A build type would be the obvious way to say it, but a
+// build type added to the app does not exist in the libraries it depends on.
+// They are built as release and never learn which build was asked for. A
+// Gradle property reaches every project in the build:
+//
+//   ./gradlew app:assembleRelease -Pstartup.mode=pgo_generate
+//
+//   baseline             nothing added (the default)
+//   orderfile_generate   instrumented, records the order functions are first called in
+//   orderfile_consume    linked with the order file made from that recording
+//   pgo_generate         instrumented, records how often each piece of code runs
+//   pgo_optimize         compiled against that recording
+def startupModes = ["baseline", "orderfile_generate", "orderfile_consume", "pgo_generate", "pgo_optimize"]
+def startupMode = (findProperty("startup.mode") ?: "baseline").toString()
+if (!(startupMode in startupModes)) {
+    throw new GradleException("startup.mode is '${startupMode}', expected one of ${startupModes.join(', ')}")
+}
+
+// The profile and the order file live with the rest of the example, two levels
+// above the android/ folder Gradle calls the root project.
+def exampleRoot = rootProject.projectDir.parentFile
+def pageSize = (findProperty("startup.pageSize") ?: "16384").toString()
+
+android {
+    namespace "com.swmansion.startupwork"
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion rootProject.ext.ndkVersion
+
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+
+        ndk {
+            abiFilters(*((findProperty("reactNativeArchitectures") ?: "arm64-v8a").toString().split(",")))
+        }
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared",
+                          "-DDEVICE_PAGE_SIZE=${pageSize}",
+                          "-DSTARTUP_MODE=${startupMode}",
+                          "-DPROFILE_PATH=${new File(exampleRoot, "config/android/merged.profdata")}",
+                          "-DORDER_FILE_PATH=${new File(exampleRoot, "config/android/order.txt")}"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+}
+
+dependencies {
+    implementation "com.facebook.react:react-android"
+}

@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+
+# Recorded on the device. The merged IR profile in config/ is committed
+# instead, as the reference the optimised build is made from.
+config/raw-*/
+config/merged-frontend.profdata
